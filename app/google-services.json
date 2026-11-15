@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "338373681942",
+    "project_id": "homnayangi-f182e",
+    "storage_bucket": "homnayangi-f182e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:338373681942:android:404f5065d145fc53cbe637",
+        "android_client_info": {
+          "package_name": "com.lttbdt.homnayangi"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "338373681942-19uqi2igt7n4tm2l9fflg2gdo5f5ehoo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lttbdt.homnayangi",
+            "certificate_hash": "c2c1f16afdfaf5954b4343cb89239690281bedea"
+          }
+        },
+        {
+          "client_id": "338373681942-mlikecf8agku65uhl3a7p4iih9qg66rk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAwed9UaTkl-m4Y38aXn6U6Zl4qJyg2tS8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "338373681942-mlikecf8agku65uhl3a7p4iih9qg66rk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
