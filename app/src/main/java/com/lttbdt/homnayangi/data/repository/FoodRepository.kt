@@ -253,6 +253,13 @@ object FoodRepository {
 
         if (backendFoods.isNotEmpty()) {
             _foods.value = backendFoods
+            val foodMap = backendFoods.associateBy { it.id }
+            if (_spinHistory.value.isNotEmpty()) {
+                _spinHistory.value = _spinHistory.value.map { item ->
+                    val freshFood = foodMap[item.food.id]
+                    if (freshFood != null) item.copy(food = freshFood) else item
+                }
+            }
             Log.d(TAG, "Loaded ${backendFoods.size} foods from Backend REST API")
             return
         }
@@ -286,7 +293,7 @@ object FoodRepository {
                         isVegetarian = doc.getBoolean("isVegetarian") ?: false,
                         rating = doc.getDouble("rating") ?: 4.8,
                         description = doc.getString("description").orEmpty(),
-                        imageUrl = doc.getString("imageUrl").orEmpty(),
+                        imageUrl = (doc.getString("imageUrl") ?: doc.getString("image_url")).orEmpty().trim(),
                         restaurant = restaurant
                     )
                 } catch (_: Exception) {

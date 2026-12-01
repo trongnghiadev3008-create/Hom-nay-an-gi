@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
@@ -289,8 +289,8 @@ private fun FavoriteFoodCard(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = food.imageUrl,
+            FoodAsyncImage(
+                imageUrl = food.imageUrl,
                 contentDescription = food.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

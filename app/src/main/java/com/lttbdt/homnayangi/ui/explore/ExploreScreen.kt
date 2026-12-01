@@ -59,7 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
 import com.lttbdt.homnayangi.core.theme.CardBorder
@@ -526,8 +526,8 @@ private fun ExploreFoodItemCard(
                     .clip(RoundedCornerShape(14.dp))
                     .border(1.5.dp, rarityColor, RoundedCornerShape(14.dp))
             ) {
-                AsyncImage(
-                    model = food.imageUrl,
+                FoodAsyncImage(
+                    imageUrl = food.imageUrl,
                     contentDescription = food.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

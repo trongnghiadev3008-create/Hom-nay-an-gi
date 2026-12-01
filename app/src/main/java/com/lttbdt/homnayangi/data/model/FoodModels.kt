@@ -37,7 +37,7 @@ data class Food(
     @SerializedName("isVegetarian") val isVegetarian: Boolean = false,
     @SerializedName("rating") val rating: Double = 4.8,
     @SerializedName("description") val description: String = "",
-    @SerializedName("imageUrl") val imageUrl: String = "",
+    @SerializedName(value = "imageUrl", alternate = ["image_url", "image", "thumbnail"]) val imageUrl: String = "",
     @SerializedName("restaurant") val restaurant: Restaurant = Restaurant()
 )
 

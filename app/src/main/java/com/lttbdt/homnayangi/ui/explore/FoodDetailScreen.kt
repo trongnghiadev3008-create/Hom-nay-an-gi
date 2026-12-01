@@ -54,8 +54,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.lttbdt.homnayangi.core.components.DarkLuxuryButton
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
@@ -202,8 +202,8 @@ fun FoodDetailScreen(
             colors = CardDefaults.cardColors(containerColor = SurfaceCard)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = food.imageUrl,
+                FoodAsyncImage(
+                    imageUrl = food.imageUrl,
                     contentDescription = food.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

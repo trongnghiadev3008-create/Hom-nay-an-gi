@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
@@ -173,8 +173,8 @@ fun OnboardingScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    AsyncImage(
-                        model = "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=900&q=80",
+                    FoodAsyncImage(
+                        imageUrl = "https://live.staticflickr.com/5081/5230873764_74f0c709cc_b.jpg",
                         contentDescription = "Phở Bò Wagyu Thượng Hạng",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()

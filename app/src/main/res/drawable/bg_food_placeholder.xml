@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Warm Dark Luxury Background -->
+    <path
+        android:fillColor="#1C1915"
+        android:pathData="M0,0h200v200h-200z" />
+
+    <!-- Subtle Inner Vignette Card -->
+    <path
+        android:fillColor="#252019"
+        android:pathData="M16,16h168v168h-168z" />
+
+    <!-- Subtle Gold Frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#44D4AF37"
+        android:strokeWidth="1.5"
+        android:pathData="M20,20h160v160h-160z" />
+
+    <!-- Decorative Gold Circle Halo -->
+    <path
+        android:fillColor="#1AD4AF37"
+        android:pathData="M100,100m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0" />
+
+    <!-- Cloche Top Handle -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M100,70m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+
+    <!-- Luxury Serving Cloche Dome -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M68,106 C68,87 82,75 100,75 C118,75 132,87 132,106 Z" />
+
+    <!-- Serving Platter Base -->
+    <path
+        android:fillColor="#F5D76E"
+        android:pathData="M60,110h80v5h-80z" />
+
+    <!-- Subtle Accent Sparkles -->
+    <path
+        android:fillColor="#99D4AF37"
+        android:pathData="M100,122l2,4l4,2l-4,2l-2,4l-2,-4l-4,-2l4,-2z" />
+</vector>

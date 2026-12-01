@@ -212,8 +212,11 @@ object ApiClient {
                 val resolvedGroup = normalizeMainGroup(
                     raw.mainGroup.ifBlank { obj.optString("category") }
                 )
-                val resolvedImage = raw.imageUrl.ifBlank {
-                    obj.optString("image").ifBlank { obj.optString("thumbnail") }
+                val resolvedImage = raw.imageUrl.trim().ifBlank {
+                    obj.optString("imageUrl").trim()
+                        .ifBlank { obj.optString("image_url").trim() }
+                        .ifBlank { obj.optString("image").trim() }
+                        .ifBlank { obj.optString("thumbnail").trim() }
                 }
                 @Suppress("SENSELESS_COMPARISON")
                 val safeRestaurant = if (raw.restaurant != null && raw.restaurant.name.isNotBlank()) {

@@ -74,6 +74,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.lttbdt.homnayangi.R
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
@@ -609,8 +610,8 @@ fun WelcomeScreen(
                         border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.35f))
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = food.imageUrl,
+                            FoodAsyncImage(
+                                imageUrl = food.imageUrl,
                                 contentDescription = food.name,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()

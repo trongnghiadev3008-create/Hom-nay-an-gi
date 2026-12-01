@@ -89,7 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
+import com.lttbdt.homnayangi.core.components.FoodAsyncImage
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
@@ -693,8 +693,8 @@ private fun HorizontalLootBoxStrip(
                         )
                         .clickable(enabled = !isSpinning) { onCardClick(item) }
                 ) {
-                    AsyncImage(
-                        model = item.imageUrl,
+                    FoodAsyncImage(
+                        imageUrl = item.imageUrl,
                         contentDescription = item.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -828,8 +828,8 @@ private fun InventoryLootCard(
                     .fillMaxWidth()
                     .height(115.dp)
             ) {
-                AsyncImage(
-                    model = food.imageUrl,
+                FoodAsyncImage(
+                    imageUrl = food.imageUrl,
                     contentDescription = food.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -1032,8 +1032,8 @@ private fun LootBoxResultDialog(
                         .border(1.5.dp, rarityColor.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                         .clickable { onOpenDetail() }
                 ) {
-                    AsyncImage(
-                        model = food.imageUrl,
+                    FoodAsyncImage(
+                        imageUrl = food.imageUrl,
                         contentDescription = food.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
