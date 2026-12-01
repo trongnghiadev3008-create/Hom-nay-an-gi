@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,9 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Casino
@@ -43,6 +48,8 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -50,12 +57,16 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,11 +90,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.lttbdt.homnayangi.core.components.DarkLuxuryButton
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
 import com.lttbdt.homnayangi.core.theme.BackgroundDark
 import com.lttbdt.homnayangi.core.theme.CardBorder
+import com.lttbdt.homnayangi.core.theme.DarkGold
 import com.lttbdt.homnayangi.core.theme.LuxuryGold
 import com.lttbdt.homnayangi.core.theme.PrimaryGold
 import com.lttbdt.homnayangi.core.theme.SurfaceCard
@@ -93,7 +104,13 @@ import com.lttbdt.homnayangi.core.theme.TextPrimary
 import com.lttbdt.homnayangi.core.theme.TextSecondary
 import com.lttbdt.homnayangi.core.theme.VegGreen
 import com.lttbdt.homnayangi.core.theme.getRarityColor
+import com.lttbdt.homnayangi.core.utils.GachaFeedbackHelper
+import com.lttbdt.homnayangi.core.utils.findActivity
+import com.lttbdt.homnayangi.core.utils.launchMapsNearCoordinates
+import com.lttbdt.homnayangi.core.utils.openNearbyMapsForFood
 import com.lttbdt.homnayangi.data.model.Food
+import com.lttbdt.homnayangi.data.model.MAIN_MEAL_LABEL
+import com.lttbdt.homnayangi.data.model.normalizeMainGroup
 import com.lttbdt.homnayangi.data.repository.FoodRepository
 import com.lttbdt.homnayangi.data.repository.formattedPrice
 import kotlinx.coroutines.launch
@@ -129,17 +146,27 @@ fun HomeSpinScreen(
     onExploreClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
+
+    val gachaFeedbackHelper = remember(context) { GachaFeedbackHelper(context) }
+    var isSoundEnabled by remember { mutableStateOf(true) }
+
+    DisposableEffect(gachaFeedbackHelper) {
+        onDispose {
+            gachaFeedbackHelper.release()
+        }
+    }
 
     val foods by FoodRepository.foods.collectAsState()
     val favoriteIds by FoodRepository.favoriteIds.collectAsState()
     val userProfile by FoodRepository.userProfile.collectAsState()
 
-    val mainGroups = listOf("Ăn trưa", "Đồ uống", "Ăn vặt", "Món nhậu")
-    var selectedGroup by remember { mutableStateOf("Ăn trưa") }
+    val mainGroups = listOf(MAIN_MEAL_LABEL, "Đồ uống", "Ăn vặt", "Món nhậu")
+    var selectedGroup by remember { mutableStateOf(MAIN_MEAL_LABEL) }
 
     val availableBudgets = remember(selectedGroup) {
-        if (selectedGroup == "Ăn trưa" || selectedGroup == "Món nhậu") {
+        if (selectedGroup == MAIN_MEAL_LABEL || selectedGroup == "Món nhậu") {
             lunchAndPubBudgets
         } else {
             drinkAndSnackBudgets
@@ -149,13 +176,17 @@ fun HomeSpinScreen(
     var selectedBudget by remember { mutableStateOf(availableBudgets.last()) }
     var budgetDropdownExpanded by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        FoodRepository.ensureSyncedOnScreenOpen()
+    }
+
     LaunchedEffect(selectedGroup) {
         selectedBudget = availableBudgets.last()
     }
 
-    // All foods of the currently selected mainGroup (for "Trong kho có gì?")
+    // All foods of the currently selected mainGroup (backward-compatible with "Ăn trưa" / "LUNCH" / "MAIN")
     val groupFoods = remember(foods, selectedGroup) {
-        foods.filter { it.mainGroup == selectedGroup }
+        foods.filter { normalizeMainGroup(it.mainGroup) == selectedGroup }
     }
 
     // Filtered pool for the Horizontal Loot Box Strip (matches group & budget)
@@ -174,6 +205,9 @@ fun HomeSpinScreen(
 
     // Animatable representing the horizontal card index at the center pointer
     val spinAnimatable = remember { Animatable(0f) }
+    var lastTickIndex by remember { mutableIntStateOf(0) }
+
+    val itemWidthPx = remember(density) { with(density) { 136.dp.toPx() } }
 
     fun triggerLootBoxSpin() {
         if (isSpinning || spinPool.isEmpty()) return
@@ -185,6 +219,8 @@ fun HomeSpinScreen(
 
         coroutineScope.launch {
             val currentFloor = floor(spinAnimatable.value).toInt()
+            lastTickIndex = currentFloor
+
             val minExtraCards = 32
             val cycles = (minExtraCards / spinPool.size).coerceAtLeast(1)
             val extraCards = cycles * spinPool.size
@@ -198,9 +234,18 @@ fun HomeSpinScreen(
                     durationMillis = 2500,
                     easing = FastOutSlowInEasing
                 )
-            )
+            ) {
+                val offsetPx = value * itemWidthPx
+                val currentIndex = (offsetPx / itemWidthPx).toInt()
+                if (currentIndex != lastTickIndex) {
+                    lastTickIndex = currentIndex
+                    gachaFeedbackHelper.playTick()
+                }
+            }
+
             isSpinning = false
             winningFood = chosenFood
+            gachaFeedbackHelper.playRevealWin(chosenFood.rarity)
             FoodRepository.addSpinHistory(chosenFood)
         }
     }
@@ -223,12 +268,8 @@ fun HomeSpinScreen(
                     onFoodClick(id)
                 },
                 onOpenMaps = {
-                    openGoogleMaps(
-                        context = context,
-                        lat = winner.restaurant.lat,
-                        lng = winner.restaurant.lng,
-                        name = winner.restaurant.name
-                    )
+                    // Launch Maps/Browser directly using host Activity context before any dialog dismissal
+                    openNearbyMapsForFood(context = context, foodName = winner.name)
                 },
                 onOrderGrabFood = {
                     openGrabFood(context = context, foodName = winner.name)
@@ -247,14 +288,17 @@ fun HomeSpinScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Top Header Bar
+        // 1. Top Header Bar with Sound Toggle & History Button
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -283,25 +327,63 @@ fun HomeSpinScreen(
                             text = "Xin chào, ${userProfile.userName}",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                IconButton(
-                    onClick = onHistoryClick,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceCard)
-                        .border(1.dp, CardBorder, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.History,
-                        contentDescription = "Lịch sử mở hòm",
-                        tint = LuxuryGold,
-                        modifier = Modifier.size(20.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Sound On/Off Quick Toggle Button
+                    IconButton(
+                        onClick = {
+                            isSoundEnabled = !isSoundEnabled
+                            gachaFeedbackHelper.isSoundEnabled = isSoundEnabled
+                            Toast.makeText(
+                                context,
+                                if (isSoundEnabled) "Đã bật âm thanh vòng quay" else "Đã tắt âm thanh vòng quay",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceCard)
+                            .border(
+                                1.dp,
+                                if (isSoundEnabled) LuxuryGold.copy(alpha = 0.6f) else CardBorder,
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (isSoundEnabled) {
+                                Icons.AutoMirrored.Filled.VolumeUp
+                            } else {
+                                Icons.AutoMirrored.Filled.VolumeOff
+                            },
+                            contentDescription = "Bật/Tắt âm thanh",
+                            tint = if (isSoundEnabled) LuxuryGold else TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    // Spin History Button
+                    IconButton(
+                        onClick = onHistoryClick,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceCard)
+                            .border(1.dp, CardBorder, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.History,
+                            contentDescription = "Lịch sử mở hòm",
+                            tint = LuxuryGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -362,7 +444,7 @@ fun HomeSpinScreen(
             }
         }
 
-        // 3. Row of 4 Main Group Tabs: "Ăn trưa", "Đồ uống", "Ăn vặt", "Món nhậu"
+        // 3. Row of 4 Main Group Tabs: "Bữa chính", "Đồ uống", "Ăn vặt", "Món nhậu"
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -470,7 +552,7 @@ fun HomeSpinScreen(
                                     selectedBudget = tier
                                     budgetDropdownExpanded = false
                                 },
-                                colors = androidx.compose.material3.MenuDefaults.itemColors(
+                                colors = MenuDefaults.itemColors(
                                     textColor = Color.White,
                                     leadingIconColor = LuxuryGold,
                                     trailingIconColor = LuxuryGold
@@ -486,7 +568,9 @@ fun HomeSpinScreen(
                     onClick = { triggerLootBoxSpin() },
                     enabled = !isSpinning && spinPool.isNotEmpty(),
                     icon = Icons.Filled.Casino,
-                    modifier = Modifier.weight(0.6f)
+                    modifier = Modifier
+                        .weight(0.6f)
+                        .defaultMinSize(minHeight = 52.dp)
                 )
             }
         }
@@ -816,7 +900,7 @@ private fun InventoryLootCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = food.subCategory.ifBlank { food.mainGroup },
+                    text = food.subCategory.ifBlank { normalizeMainGroup(food.mainGroup) },
                     fontSize = 11.sp,
                     color = TextSecondary,
                     maxLines = 1,
@@ -877,7 +961,9 @@ private fun LootBoxResultDialog(
             elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -1058,34 +1144,130 @@ private fun LootBoxResultDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 3 Required Action Buttons
-                GoldButton(
-                    text = "CHỈ ĐƯỜNG GOOGLE MAPS",
-                    onClick = onOpenMaps,
-                    icon = Icons.Filled.Map
+                // 3 Required Action Buttons (flexible height, maxLines = 2, softWrap = true)
+                val goldGradient = Brush.horizontalGradient(
+                    colors = listOf(DarkGold, PrimaryGold, AccentGold, PrimaryGold)
                 )
+                Button(
+                    onClick = onOpenMaps,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .background(brush = goldGradient, shape = RoundedCornerShape(12.dp)),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = TextOnGold
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Map,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = TextOnGold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "TÌM QUÁN GẦN TÔI (GOOGLE MAPS)",
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = TextOnGold,
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DarkLuxuryButton(
-                        text = "ĐẶT GRABFOOD",
+                    OutlinedButton(
                         onClick = onOrderGrabFood,
-                        icon = Icons.Filled.DeliveryDining,
-                        goldBorder = true,
-                        modifier = Modifier.weight(1f)
-                    )
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, PrimaryGold.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceCard,
+                            contentColor = PrimaryGold
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeliveryDining,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = PrimaryGold
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "ĐẶT GRABFOOD",
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = PrimaryGold,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
 
-                    DarkLuxuryButton(
-                        text = "KHAI MỞ LẦN NỮA",
+                    OutlinedButton(
                         onClick = onSpinAgain,
-                        icon = Icons.Filled.Refresh,
-                        goldBorder = false,
-                        modifier = Modifier.weight(1f)
-                    )
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CardBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceCard,
+                            contentColor = TextPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = PrimaryGold
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "KHAI MỞ LẦN NỮA",
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1093,20 +1275,20 @@ private fun LootBoxResultDialog(
 }
 
 fun openGoogleMaps(context: Context, lat: Double, lng: Double, name: String) {
-    try {
-        val uri = Uri.parse("geo:0,0?q=$lat,$lng(${Uri.encode(name)})")
-        val mapIntent = Intent(Intent.ACTION_VIEW, uri)
-        context.startActivity(mapIntent)
-    } catch (e: Exception) {
-        Toast.makeText(context, "Không tìm thấy ứng dụng bản đồ", Toast.LENGTH_SHORT).show()
-    }
+    launchMapsNearCoordinates(context, lat, lng, name)
 }
 
 fun openGrabFood(context: Context, foodName: String) {
     try {
         val url = "https://food.grab.com/vn/vi/restaurants?search=${Uri.encode(foodName)}"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        context.startActivity(intent)
+        val activity = context.findActivity()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            if (activity == null) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        (activity ?: context).startActivity(intent)
     } catch (e: Exception) {
         Toast.makeText(context, "Không thể mở trình duyệt", Toast.LENGTH_SHORT).show()
     }

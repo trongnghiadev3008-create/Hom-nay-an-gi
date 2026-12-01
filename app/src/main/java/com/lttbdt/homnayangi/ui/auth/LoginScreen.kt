@@ -53,7 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
+import com.lttbdt.homnayangi.R
 import com.lttbdt.homnayangi.core.components.DarkLuxuryButton
 import com.lttbdt.homnayangi.core.components.GoldButton
 import com.lttbdt.homnayangi.core.theme.AccentGold
@@ -112,6 +116,11 @@ fun LoginScreen(
                 isLoading = false
                 if (task.isSuccessful) {
                     FoodRepository.syncFromFirebaseUser(auth.currentUser)
+                    FoodRepository.syncAuthWithBackend(
+                        firebaseUser = auth.currentUser,
+                        emailOverride = cleanEmail,
+                        plainPassword = password
+                    )
                     Toast.makeText(context, "Chào mừng trở lại!", Toast.LENGTH_SHORT).show()
                     onLoginSuccess()
                 } else {
@@ -129,6 +138,7 @@ fun LoginScreen(
         if (auth.currentUser != null) {
             isLoading = false
             FoodRepository.syncFromFirebaseUser(auth.currentUser)
+            FoodRepository.syncAuthWithBackend(auth.currentUser)
             onLoginSuccess()
             return
         }
@@ -137,6 +147,7 @@ fun LoginScreen(
             isLoading = false
             if (task.isSuccessful) {
                 FoodRepository.syncFromFirebaseUser(auth.currentUser)
+                FoodRepository.syncAuthWithBackend(auth.currentUser)
                 Toast.makeText(
                     context,
                     "Đang tiếp tục với tư cách Khách Ẩn Danh",
@@ -144,7 +155,15 @@ fun LoginScreen(
                 ).show()
                 onLoginSuccess()
             } else {
-                errorMessage = translateFirebaseError(task.exception)
+                // Automatically fallback to Local Guest Session when Anonymous Auth is restricted
+                // ("This operation is restricted to administrators only") or unavailable
+                FoodRepository.activateLocalGuestSession()
+                Toast.makeText(
+                    context,
+                    "Đang trải nghiệm chế độ Khách",
+                    Toast.LENGTH_SHORT
+                ).show()
+                onLoginSuccess()
             }
         }
     }
@@ -191,24 +210,31 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Luxury Gold Logo Emblem
+        // Capybara Brand Logo Emblem (decoded off Main Thread via Coil AsyncImage)
+        val logoImageRequest = remember(context) {
+            ImageRequest.Builder(context)
+                .data(R.drawable.logo_capybara)
+                .size(256)
+                .crossfade(false)
+                .build()
+        }
         Box(
             modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(SurfaceCard)
+                .size(104.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF0D1117))
                 .border(
                     width = 1.5.dp,
                     brush = Brush.linearGradient(listOf(LuxuryGold, AccentGold, LuxuryGold)),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(22.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.RestaurantMenu,
-                contentDescription = null,
-                tint = LuxuryGold,
-                modifier = Modifier.size(32.dp)
+            AsyncImage(
+                model = logoImageRequest,
+                contentDescription = "Logo Hôm Nay Ăn Gì?",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
         }
 

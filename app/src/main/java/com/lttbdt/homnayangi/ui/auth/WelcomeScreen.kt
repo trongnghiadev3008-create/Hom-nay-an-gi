@@ -65,6 +65,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -121,6 +122,7 @@ fun WelcomeScreen(
             if (task.isSuccessful) {
                 isLoading = false
                 FoodRepository.syncFromFirebaseUser(auth.currentUser)
+                FoodRepository.syncAuthWithBackend(auth.currentUser)
                 Toast.makeText(context, "Đăng nhập Google thành công!", Toast.LENGTH_SHORT).show()
                 onAuthSuccess()
             } else {
@@ -129,6 +131,7 @@ fun WelcomeScreen(
                     isLoading = false
                     if (fallbackTask.isSuccessful) {
                         FoodRepository.syncFromFirebaseUser(auth.currentUser)
+                        FoodRepository.syncAuthWithBackend(auth.currentUser)
                         Toast.makeText(context, "Đăng nhập Google thành công!", Toast.LENGTH_SHORT).show()
                         onAuthSuccess()
                     } else {
@@ -221,6 +224,7 @@ fun WelcomeScreen(
         if (auth.currentUser != null) {
             isLoading = false
             FoodRepository.syncFromFirebaseUser(auth.currentUser)
+            FoodRepository.syncAuthWithBackend(auth.currentUser)
             onAuthSuccess()
             return
         }
@@ -229,6 +233,7 @@ fun WelcomeScreen(
             isLoading = false
             if (task.isSuccessful) {
                 FoodRepository.syncFromFirebaseUser(auth.currentUser)
+                FoodRepository.syncAuthWithBackend(auth.currentUser)
                 Toast.makeText(
                     context,
                     "Đang trải nghiệm với tư cách Khách Ẩn Danh",
@@ -236,7 +241,15 @@ fun WelcomeScreen(
                 ).show()
                 onAuthSuccess()
             } else {
-                errorMessage = translateFirebaseError(task.exception)
+                // Automatically fallback to Local Guest Session when Anonymous Auth is restricted
+                // ("This operation is restricted to administrators only") or unavailable
+                FoodRepository.activateLocalGuestSession()
+                Toast.makeText(
+                    context,
+                    "Đang trải nghiệm chế độ Khách",
+                    Toast.LENGTH_SHORT
+                ).show()
+                onAuthSuccess()
             }
         }
     }
@@ -253,41 +266,34 @@ fun WelcomeScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(modifier = Modifier.height(6.dp))
 
-            // 1. Luxury App Logo Box
+            // 1. Capybara Brand Logo Box (decoded off Main Thread via Coil AsyncImage)
+            val logoImageRequest = remember(context) {
+                ImageRequest.Builder(context)
+                    .data(R.drawable.logo_capybara)
+                    .size(256)
+                    .crossfade(false)
+                    .build()
+            }
             Box(
                 modifier = Modifier
-                    .size(92.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(SurfaceElevated, SurfaceCard)
-                        )
-                    )
+                    .size(108.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF0D1117))
                     .border(
                         width = 1.5.dp,
                         brush = Brush.linearGradient(
                             colors = listOf(LuxuryGold, AccentGold, LuxuryGold)
                         ),
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(24.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Filled.RestaurantMenu,
-                        contentDescription = "Logo Hôm Nay Ăn Gì",
-                        tint = LuxuryGold,
-                        modifier = Modifier.size(36.dp)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "HÔM NAY ĂN GÌ?",
-                        fontSize = 7.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AccentGold,
-                        letterSpacing = 0.8.sp
-                    )
-                }
+                AsyncImage(
+                    model = logoImageRequest,
+                    contentDescription = "Logo Hôm Nay Ăn Gì?",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             Spacer(modifier = Modifier.height(18.dp))

@@ -63,6 +63,7 @@ import com.lttbdt.homnayangi.core.theme.TextPrimary
 import com.lttbdt.homnayangi.core.theme.TextSecondary
 import com.lttbdt.homnayangi.core.theme.getRarityColor
 import com.lttbdt.homnayangi.data.model.Food
+import com.lttbdt.homnayangi.data.model.normalizeMainGroup
 import com.lttbdt.homnayangi.data.repository.FoodRepository
 import com.lttbdt.homnayangi.data.repository.formattedPrice
 
@@ -79,9 +80,10 @@ fun FavoriteScreen(
     val favoriteFoods = remember(foods, favoriteIds, searchQuery) {
         foods.filter { food ->
             val isFav = favoriteIds.contains(food.id)
+            val groupLabel = normalizeMainGroup(food.mainGroup)
             val matchesQuery = searchQuery.isBlank() ||
                 food.name.contains(searchQuery, ignoreCase = true) ||
-                food.mainGroup.contains(searchQuery, ignoreCase = true) ||
+                groupLabel.contains(searchQuery, ignoreCase = true) ||
                 food.subCategory.contains(searchQuery, ignoreCase = true) ||
                 food.restaurant.name.contains(searchQuery, ignoreCase = true)
             isFav && matchesQuery
@@ -319,7 +321,7 @@ private fun FavoriteFoodCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = food.mainGroup.uppercase(),
+                            text = normalizeMainGroup(food.mainGroup).uppercase(),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             color = PrimaryGold,

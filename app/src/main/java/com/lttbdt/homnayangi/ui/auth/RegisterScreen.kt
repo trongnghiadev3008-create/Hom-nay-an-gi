@@ -139,6 +139,12 @@ fun RegisterScreen(
                         isLoading = false
                         FoodRepository.syncFromFirebaseUser(auth.currentUser)
                         FoodRepository.userName = cleanName
+                        FoodRepository.syncAuthWithBackend(
+                            firebaseUser = auth.currentUser,
+                            emailOverride = cleanEmail,
+                            plainPassword = password,
+                            customDisplayName = cleanName
+                        )
                         Toast.makeText(
                             context,
                             "Đã nâng cấp và đồng bộ tài khoản thành công!",
@@ -160,6 +166,12 @@ fun RegisterScreen(
                             isLoading = false
                             FoodRepository.syncFromFirebaseUser(auth.currentUser)
                             FoodRepository.userName = cleanName
+                            FoodRepository.syncAuthWithBackend(
+                                firebaseUser = auth.currentUser,
+                                emailOverride = cleanEmail,
+                                plainPassword = password,
+                                customDisplayName = cleanName
+                            )
                             Toast.makeText(
                                 context,
                                 "Tạo tài khoản Hội viên thành công!",

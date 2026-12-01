@@ -73,6 +73,8 @@ import com.lttbdt.homnayangi.core.theme.TextSecondary
 import com.lttbdt.homnayangi.core.theme.VegGreen
 import com.lttbdt.homnayangi.core.theme.getRarityColor
 import com.lttbdt.homnayangi.data.model.Food
+import com.lttbdt.homnayangi.data.model.MAIN_MEAL_LABEL
+import com.lttbdt.homnayangi.data.model.normalizeMainGroup
 import com.lttbdt.homnayangi.data.repository.FoodRepository
 import com.lttbdt.homnayangi.data.repository.formattedPrice
 import java.text.NumberFormat
@@ -87,7 +89,7 @@ fun ExploreScreen(
     val favoriteIds by FoodRepository.favoriteIds.collectAsState()
     val userProfile by FoodRepository.userProfile.collectAsState()
 
-    val mainGroups = listOf("Tất cả", "Ăn trưa", "Đồ uống", "Ăn vặt", "Món nhậu")
+    val mainGroups = listOf("Tất cả", MAIN_MEAL_LABEL, "Đồ uống", "Ăn vặt", "Món nhậu")
     var selectedMainGroup by remember { mutableStateOf("Tất cả") }
     var selectedSubCategory by remember { mutableStateOf("Tất cả") }
     var vegetarianOnly by remember { mutableStateOf(false) }
@@ -96,7 +98,7 @@ fun ExploreScreen(
         val relevant = if (selectedMainGroup == "Tất cả") {
             foods
         } else {
-            foods.filter { it.mainGroup == selectedMainGroup }
+            foods.filter { normalizeMainGroup(it.mainGroup) == selectedMainGroup }
         }
         listOf("Tất cả") + relevant.map { it.subCategory }.filter { it.isNotBlank() }.distinct()
     }
@@ -124,7 +126,8 @@ fun ExploreScreen(
         vegetarianOnly
     ) {
         foods.filter { food ->
-            val matchGroup = selectedMainGroup == "Tất cả" || food.mainGroup == selectedMainGroup
+            val matchGroup = selectedMainGroup == "Tất cả" ||
+                normalizeMainGroup(food.mainGroup) == selectedMainGroup
             val matchSub = selectedSubCategory == "Tất cả" || food.subCategory == selectedSubCategory
             val matchBudget = food.price <= roundedBudget
             val matchVeg = !vegetarianOnly || food.isVegetarian
@@ -183,7 +186,7 @@ fun ExploreScreen(
             }
         }
 
-        // 1. Main Groups Filter ("Tất cả", "Ăn trưa", "Đồ uống", "Ăn vặt", "Món nhậu")
+        // 1. Main Groups Filter ("Tất cả", "Bữa chính", "Đồ uống", "Ăn vặt", "Món nhậu")
         item {
             Column {
                 Row(
@@ -238,18 +241,18 @@ fun ExploreScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryGold,
+                                selectedContainerColor = Color(0xFFD4AF37),
                                 selectedLabelColor = Color(0xFF121212),
-                                containerColor = SurfaceCard,
+                                containerColor = Color(0xFF1E1E1E),
                                 labelColor = Color.White,
-                                disabledContainerColor = SurfaceCard,
+                                disabledContainerColor = Color(0xFF1E1E1E),
                                 disabledLabelColor = Color.White
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
                                 borderColor = CardBorder,
-                                selectedBorderColor = PrimaryGold
+                                selectedBorderColor = Color(0xFFD4AF37)
                             )
                         )
                     }
@@ -261,7 +264,7 @@ fun ExploreScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(subCategories) { sub ->
                         val isSelected = selectedSubCategory == sub
-                        val subLabelColor = if (isSelected) PrimaryGold else Color.White
+                        val subLabelColor = if (isSelected) Color(0xFF121212) else Color.White
                         FilterChip(
                             selected = isSelected,
                             onClick = { selectedSubCategory = sub },
@@ -270,22 +273,22 @@ fun ExploreScreen(
                                     text = sub,
                                     color = subLabelColor,
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SurfaceCard,
-                                selectedLabelColor = PrimaryGold,
-                                containerColor = SurfaceCard,
+                                selectedContainerColor = Color(0xFFD4AF37),
+                                selectedLabelColor = Color(0xFF121212),
+                                containerColor = Color(0xFF1E1E1E),
                                 labelColor = Color.White,
-                                disabledContainerColor = SurfaceCard,
+                                disabledContainerColor = Color(0xFF1E1E1E),
                                 disabledLabelColor = Color.White
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
                                 borderColor = CardBorder,
-                                selectedBorderColor = PrimaryGold
+                                selectedBorderColor = Color(0xFFD4AF37)
                             )
                         )
                     }
@@ -593,7 +596,7 @@ private fun ExploreFoodItemCard(
                 }
 
                 Text(
-                    text = "${food.mainGroup} • ${food.subCategory}",
+                    text = "${normalizeMainGroup(food.mainGroup)} • ${food.subCategory}",
                     fontSize = 11.sp,
                     color = AccentGold,
                     maxLines = 1,

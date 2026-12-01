@@ -66,9 +66,10 @@ import com.lttbdt.homnayangi.core.theme.TextPrimary
 import com.lttbdt.homnayangi.core.theme.TextSecondary
 import com.lttbdt.homnayangi.core.theme.VegGreen
 import com.lttbdt.homnayangi.core.theme.getRarityColor
+import com.lttbdt.homnayangi.core.utils.openNearbyMapsForFood
+import com.lttbdt.homnayangi.data.model.normalizeMainGroup
 import com.lttbdt.homnayangi.data.repository.FoodRepository
 import com.lttbdt.homnayangi.data.repository.formattedPrice
-import com.lttbdt.homnayangi.ui.spin.openGoogleMaps
 import com.lttbdt.homnayangi.ui.spin.openGrabFood
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -97,12 +98,13 @@ fun FoodDetailScreen(
 
     val isFavorite = favoriteIds.contains(food.id)
     val rarityColor = getRarityColor(food.rarity)
+    val displayGroup = normalizeMainGroup(food.mainGroup)
 
     fun shareFood() {
         val shareText = buildString {
             append("✨ Hôm Nay Ăn Gì? - Vật Phẩm Ẩm Thực [${food.rarity}] ✨\n")
             append("🍽 Món ngon: ${food.name} (${food.formattedPrice()})\n")
-            append("📂 Nhóm: ${food.mainGroup} • ${food.subCategory}\n")
+            append("📂 Nhóm: $displayGroup • ${food.subCategory}\n")
             append("⭐ Đánh giá: ${food.rating}/5.0\n")
             append("📍 Quán đề xuất: ${food.restaurant.name} - ${food.restaurant.address}\n")
             append("👉 ${food.description}")
@@ -327,7 +329,7 @@ fun FoodDetailScreen(
 
         // Dish Title & Category Tags
         Text(
-            text = "★ ${food.mainGroup.uppercase()} • ${food.subCategory.uppercase()}",
+            text = "★ ${displayGroup.uppercase()} • ${food.subCategory.uppercase()}",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = PrimaryGold,
@@ -352,7 +354,7 @@ fun FoodDetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val tags = buildList {
-                add(food.mainGroup)
+                add(displayGroup)
                 if (food.subCategory.isNotBlank()) add(food.subCategory)
                 add("Hạng ${food.rarity}")
                 if (food.isVegetarian) add("Món Chay Thanh Đạm")
@@ -513,14 +515,9 @@ fun FoodDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 GoldButton(
-                    text = "CHỈ ĐƯỜNG GOOGLE MAPS",
+                    text = "TÌM QUÁN GẦN TÔI (GOOGLE MAPS)",
                     onClick = {
-                        openGoogleMaps(
-                            context = context,
-                            lat = food.restaurant.lat,
-                            lng = food.restaurant.lng,
-                            name = food.restaurant.name
-                        )
+                        openNearbyMapsForFood(context = context, foodName = food.name)
                     },
                     icon = Icons.Filled.Map
                 )

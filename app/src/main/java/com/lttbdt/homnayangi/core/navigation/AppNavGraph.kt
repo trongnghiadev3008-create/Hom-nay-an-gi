@@ -49,11 +49,14 @@ fun AppNavGraph() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Check FirebaseAuth.getInstance().currentUser on startup
+    // Check active Firebase user OR Local Guest Session on startup
     val startDestination = remember {
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser != null) {
             FoodRepository.syncFromFirebaseUser(currentUser)
+            AppRoutes.HOME_SPIN
+        } else if (FoodRepository.hasActiveSession()) {
+            FoodRepository.syncFromFirebaseUser(null)
             AppRoutes.HOME_SPIN
         } else {
             AppRoutes.WELCOME

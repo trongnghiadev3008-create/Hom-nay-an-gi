@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "338373681942-2f0j6e8npf45egabip7djide7b0ts32o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lttbdt.homnayangi",
+            "certificate_hash": "2905802350a462ab920035c5a83bff2fad6d71e2"
+          }
+        },
+        {
           "client_id": "338373681942-mlikecf8agku65uhl3a7p4iih9qg66rk.apps.googleusercontent.com",
           "client_type": 3
         }

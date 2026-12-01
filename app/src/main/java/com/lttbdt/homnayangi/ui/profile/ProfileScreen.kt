@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,10 +97,17 @@ fun ProfileScreen(
     val auth = remember { FirebaseAuth.getInstance() }
     var firebaseUser by remember { mutableStateOf(auth.currentUser) }
 
+    LaunchedEffect(Unit) {
+        FoodRepository.ensureSyncedOnScreenOpen()
+    }
+
     DisposableEffect(auth) {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             firebaseUser = firebaseAuth.currentUser
             FoodRepository.syncFromFirebaseUser(firebaseAuth.currentUser)
+            if (firebaseAuth.currentUser != null) {
+                FoodRepository.ensureSyncedOnScreenOpen()
+            }
         }
         auth.addAuthStateListener(listener)
         onDispose {
@@ -109,11 +117,11 @@ fun ProfileScreen(
 
     val isAnonymousUser = firebaseUser?.isAnonymous ?: true
     val realDisplayName = when {
-        isAnonymousUser -> "Khách Ẩn Danh"
+        isAnonymousUser -> userProfile.userName.ifBlank { "Khách Ẩn Danh" }
         !firebaseUser?.displayName.isNullOrBlank() -> firebaseUser?.displayName!!
         !firebaseUser?.email.isNullOrBlank() ->
             firebaseUser!!.email!!.substringBefore("@").replaceFirstChar { it.uppercase() }
-        else -> userProfile.userName
+        else -> userProfile.userName.ifBlank { "Hội Viên Ẩm Thực" }
     }
 
     val realEmail = when {
@@ -126,6 +134,7 @@ fun ProfileScreen(
 
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
     var mealReminderEnabled by remember { mutableStateOf(true) }
 
     // Edit User Display Name Dialog
@@ -174,10 +183,18 @@ fun ProfileScreen(
                             current.updateProfile(req).addOnCompleteListener {
                                 FoodRepository.syncFromFirebaseUser(auth.currentUser)
                                 FoodRepository.userName = cleanName
+                                FoodRepository.syncAuthWithBackend(
+                                    firebaseUser = auth.currentUser,
+                                    customDisplayName = cleanName
+                                )
                                 firebaseUser = auth.currentUser
                             }
                         } else {
                             FoodRepository.userName = cleanName
+                            FoodRepository.syncAuthWithBackend(
+                                firebaseUser = null,
+                                customDisplayName = cleanName
+                            )
                         }
                         showEditProfileDialog = false
                     }
@@ -193,10 +210,10 @@ fun ProfileScreen(
         )
     }
 
-    // Delete Account Confirmation Dialog
+    // Delete Account Confirmation Dialog (Google Play Policy: DELETE /api/user/account + Firebase delete)
     if (showDeleteAccountDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteAccountDialog = false },
+            onDismissRequest = { if (!isDeletingAccount) showDeleteAccountDialog = false },
             containerColor = SurfaceCard,
             title = {
                 Text(
@@ -208,34 +225,40 @@ fun ProfileScreen(
             },
             text = {
                 Text(
-                    text = "Tài khoản Firebase hiện tại cùng toàn bộ danh sách yêu thích, lịch sử quay sẽ bị xóa vĩnh viễn.",
+                    text = "Tài khoản trên hệ thống máy chủ, Firebase Authentication cùng toàn bộ danh sách yêu thích và lịch sử quay sẽ bị xóa vĩnh viễn.",
                     fontSize = 13.sp,
                     color = TextPrimary
                 )
             },
             confirmButton = {
                 TextButton(
+                    enabled = !isDeletingAccount,
                     onClick = {
-                        showDeleteAccountDialog = false
-                        val user = auth.currentUser
-                        FoodRepository.resetAccountData()
-                        if (user != null) {
-                            user.delete().addOnCompleteListener {
-                                auth.signOut()
-                                Toast.makeText(context, "Đã xóa tài khoản", Toast.LENGTH_SHORT).show()
-                                onLogoutToWelcome()
-                            }
-                        } else {
-                            auth.signOut()
+                        isDeletingAccount = true
+                        FoodRepository.deleteUserAccount {
+                            isDeletingAccount = false
+                            showDeleteAccountDialog = false
+                            Toast.makeText(
+                                context,
+                                "Đã xóa tài khoản và toàn bộ dữ liệu thành công",
+                                Toast.LENGTH_SHORT
+                            ).show()
                             onLogoutToWelcome()
                         }
                     }
                 ) {
-                    Text("XÓA VĨNH VIỄN", color = DangerRed, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (isDeletingAccount) "ĐANG XÓA..." else "XÓA VĨNH VIỄN",
+                        color = DangerRed,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = { showDeleteAccountDialog = false }
+                ) {
                     Text("GIỮ LẠI", color = PrimaryGold, fontWeight = FontWeight.Bold)
                 }
             }
@@ -514,8 +537,7 @@ fun ProfileScreen(
                 DarkLuxuryButton(
                     text = "ĐĂNG XUẤT TÀI KHOẢN",
                     onClick = {
-                        FirebaseAuth.getInstance().signOut()
-                        FoodRepository.syncFromFirebaseUser(null)
+                        FoodRepository.signOut()
                         Toast.makeText(context, "Đã đăng xuất tài khoản", Toast.LENGTH_SHORT).show()
                         onLogoutToWelcome()
                     },
@@ -525,11 +547,12 @@ fun ProfileScreen(
 
                 OutlinedButton(
                     onClick = { showDeleteAccountDialog = true },
+                    enabled = !isDeletingAccount,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.5f))
+                    border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.6f))
                 ) {
                     Icon(
                         imageVector = Icons.Filled.DeleteForever,
@@ -539,7 +562,7 @@ fun ProfileScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "XÓA TÀI KHOẢN & DỮ LIỆU",
+                        text = if (isDeletingAccount) "ĐANG XÓA TÀI KHOẢN..." else "XÓA TÀI KHOẢN",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = DangerRed
